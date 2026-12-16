@@ -43,22 +43,27 @@ play.onclick = async () => {
     return;
   }
   try {
+    // Igual que Unity y DinoMobile.jslib, incluido el iPad que se presenta como Mac.
+    const mobile = canvas.hasAttribute("data-lite") || navigator.userAgentData?.mobile ||
+      /Mobile|Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 0 && (window.matchMedia("(pointer: coarse)").matches || /Macintosh/.test(navigator.userAgent)));
+    const build = mobile ? "Mobile/WebGL" : "Build/WebGL";
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.onload = resolve;
       script.onerror = reject;
-      script.src = "Build/WebGL.loader.js";
+      script.src = build + ".loader.js";
       document.head.appendChild(script);
     });
     await createUnityInstance(canvas, {
-      dataUrl: "Build/WebGL.data.unityweb",
-      frameworkUrl: "Build/WebGL.framework.js.unityweb",
-      codeUrl: "Build/WebGL.wasm.unityweb",
+      dataUrl: build + ".data.unityweb",
+      frameworkUrl: build + ".framework.js.unityweb",
+      codeUrl: build + ".wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "Dino-chan",
       productVersion: "0.1.0",
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.5),
       showBanner: (message, type) => {
         if (type === "error") {
           console.error(message);
