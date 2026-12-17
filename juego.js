@@ -1,4 +1,5 @@
 "use strict";
+const version = new URL(document.currentScript.src).searchParams.get("v");
 const canvas = document.querySelector("#unity-canvas");
 const play = document.querySelector("#play");
 const menu = document.querySelector("#menu");
@@ -48,21 +49,22 @@ play.onclick = async () => {
       /Mobile|Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.maxTouchPoints > 0 && (window.matchMedia("(pointer: coarse)").matches || /Macintosh/.test(navigator.userAgent)));
     const build = mobile ? "Mobile/WebGL" : "Build/WebGL";
+    const file = extension => build + "." + extension + "?v=" + version;
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.onload = resolve;
       script.onerror = reject;
-      script.src = build + ".loader.js";
+      script.src = file("loader.js");
       document.head.appendChild(script);
     });
     await createUnityInstance(canvas, {
-      dataUrl: build + ".data.unityweb",
-      frameworkUrl: build + ".framework.js.unityweb",
-      codeUrl: build + ".wasm.unityweb",
+      dataUrl: file("data.unityweb"),
+      frameworkUrl: file("framework.js.unityweb"),
+      codeUrl: file("wasm.unityweb"),
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "Dino-chan",
-      productVersion: "0.1.0",
+      productVersion: version,
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.5),
       showBanner: (message, type) => {
         if (type === "error") {
