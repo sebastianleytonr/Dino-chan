@@ -12,7 +12,7 @@ Al terminar la intro, hacé clic, tocá la pantalla o pulsá Enter para empezar.
 
 ### Celulares y tabletas
 
-El navegador carga automáticamente la versión liviana. Jugá con la pantalla en horizontal.
+El navegador carga automáticamente la versión liviana. La calidad de la escena se ajusta durante la partida para mantener la fluidez. Jugá con la pantalla en horizontal.
 
 - Empujá el joystick hacia arriba para avanzar. Mantenelo hacia un costado para seguir girando mientras avanzás. En diagonal, la curva es más abierta.
 - Volvé a apuntar hacia arriba para seguir derecho. Para dar media vuelta, apuntá hacia abajo. Soltá el joystick o llevalo al centro para detenerte.
@@ -30,6 +30,10 @@ El navegador carga automáticamente la versión liviana. Jugá con la pantalla e
 | Golpe fuerte | Clic derecho o E |
 | COMAN PAN | Espacio con la barra llena |
 | Silenciar o activar el sonido | M |
+
+## Compatibilidad
+
+El juego elige la versión adecuada para tu navegador. Si tenés problemas al iniciar, probá el [modo de compatibilidad](https://sebastianleytonr.github.io/Dino-chan/?compat). Ambas versiones requieren WebGL 2.
 
 ## Windows
 

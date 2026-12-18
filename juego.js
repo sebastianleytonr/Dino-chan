@@ -27,6 +27,26 @@ canvas.addEventListener("contextmenu", e => e.preventDefault());
 canvas.addEventListener("wheel", e => e.preventDefault(), {passive:false});
 
 let failed = false;
+// Las cinco operaciones que valida testWasm2023Supported de Unity 6000.3.
+// Módulos mínimos en memoria. No necesitan red, permisos ni ejecutar el juego.
+function supportsWasm2023() {
+  try {
+    if (typeof WebAssembly !== "object" || typeof WebAssembly.validate !== "function" ||
+        typeof WebAssembly.Table !== "function" || typeof BigInt64Array !== "function" ||
+        typeof BigInt !== "function") return false;
+    const header = [0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0];
+    return [
+      [5,3,1,0,1,10,13,1,11,0,65,0,65,0,65,1,252,11,0,11], // memory.fill
+      [10,11,1,9,1,1,125,32,0,252,0,26,11],                 // i32.trunc_sat_f32_s
+      [10,10,1,8,1,1,126,32,0,194,26,11],                   // i64.extend8_s
+      [10,9,1,7,0,65,0,253,15,26,11],                       // SIMD
+      [10,10,1,8,0,6,64,1,25,1,11,11]                       // excepciones
+    ].every(body => WebAssembly.validate(new Uint8Array(header.concat(body))));
+  } catch {
+    return false;
+  }
+}
+
 function fail(message) {
   if (failed) return;
   failed = true;
@@ -39,7 +59,8 @@ function fail(message) {
 play.onclick = async () => {
   play.hidden = true;
   loading.hidden = false;
-  if (!document.createElement("canvas").getContext("webgl2")) {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) {
     fail("Este navegador necesita WebGL 2. Probá con otro o descargá el juego para Windows.");
     return;
   }
@@ -48,7 +69,13 @@ play.onclick = async () => {
     const mobile = canvas.hasAttribute("data-lite") || navigator.userAgentData?.mobile ||
       /Mobile|Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.maxTouchPoints > 0 && (window.matchMedia("(pointer: coarse)").matches || /Macintosh/.test(navigator.userAgent)));
-    const build = mobile ? "Mobile/WebGL" : "Build/WebGL";
+    const modern = supportsWasm2023() && !new URLSearchParams(location.search).has("compat");
+    const folder = (mobile ? "Mobile" : "Build") + (modern ? "2023" : "");
+    const build = folder + "/WebGL";
+    // En móviles sin ASTC se conserva el código moderno y solo cambia el paquete de datos.
+    const etc = mobile && modern && !gl.getExtension("WEBGL_compressed_texture_astc");
+    const lose = gl.getExtension("WEBGL_lose_context");
+    if (lose) lose.loseContext();
     const file = extension => build + "." + extension + "?v=" + version;
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
@@ -58,7 +85,7 @@ play.onclick = async () => {
       document.head.appendChild(script);
     });
     await createUnityInstance(canvas, {
-      dataUrl: file("data.unityweb"),
+      dataUrl: file(etc ? "etc2.data.unityweb" : "data.unityweb"),
       frameworkUrl: file("framework.js.unityweb"),
       codeUrl: file("wasm.unityweb"),
       streamingAssetsUrl: "StreamingAssets",
@@ -78,6 +105,9 @@ play.onclick = async () => {
       progress.value = percent;
       statusText.textContent = percent >= 90 ? "Preparando el bosque…" : "Cargando… " + percent + "%";
     });
+    // URP necesita un primer cuadro antes del dibujo auxiliar de Coman Pan.
+    // Mantener la portada durante ese trabajo, sin añadir una espera fija.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     if (failed) return;
     controls.close();
     menu.hidden = true;
