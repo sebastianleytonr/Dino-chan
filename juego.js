@@ -56,7 +56,8 @@ function fail(message) {
   statusText.textContent = message;
   document.querySelector("#retry").hidden = false;
 }
-play.onclick = async () => {
+const startGame = async () => {
+  if (play.disabled) return;
   play.hidden = true;
   loading.hidden = false;
   const gl = document.createElement("canvas").getContext("webgl2");
@@ -117,3 +118,41 @@ play.onclick = async () => {
     fail("No se pudo cargar el juego. Revisá tu conexión e intentá de nuevo.");
   }
 };
+
+// La fecha de la portada incluye la zona horaria del estreno.
+const premiere = document.querySelector("#premiere");
+const opensAt = Date.parse(document.querySelector("#premiere time").dateTime);
+const clockError = document.querySelector("#clock-error");
+async function checkPremiere() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    // Consultar el servidor sin reutilizar la fecha de una respuesta en caché.
+    const response = await fetch("index.html?reloj=" + Math.random(), {
+      method: "HEAD", cache: "no-store", signal: controller.signal
+    });
+    const now = Date.parse(response.headers.get("Date"));
+    if (!response.ok || !Number.isFinite(now) || !Number.isFinite(opensAt)) {
+      throw new Error("Hora no disponible");
+    }
+    clockError.hidden = true;
+    if (now < opensAt) {
+      setTimeout(checkPremiere, Math.min(opensAt - now, 2147483647));
+      return;
+    }
+    premiere.hidden = true;
+    play.onclick = startGame;
+    play.disabled = false;
+    play.hidden = false;
+    const download = document.querySelector("#windows");
+    download.href = download.dataset.href;
+    download.hidden = false;
+    document.querySelector(".quality").hidden = false;
+  } catch {
+    clockError.hidden = false;
+    setTimeout(checkPremiere, 15000);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+checkPremiere();
